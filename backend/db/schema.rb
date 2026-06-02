@@ -23,10 +23,10 @@ ActiveRecord::Schema[7.2].define(version: 2026_02_18_000003) do
   create_table "expenses", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.string "description", null: false
     t.decimal "amount", precision: 10, scale: 2, null: false
+    t.date "date", null: false
     t.integer "category_id", null: false
     t.timestamp "created_at", default: -> { "CURRENT_TIMESTAMP" }
     t.timestamp "updated_at", default: -> { "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" }
-    t.date "date", null: false
     t.index ["category_id"], name: "idx_category_id"
     t.index ["created_at"], name: "idx_created_at"
   end

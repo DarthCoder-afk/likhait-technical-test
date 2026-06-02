@@ -1,6 +1,11 @@
 -- Create database if not exists
 CREATE DATABASE IF NOT EXISTS expense_system_development CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
+-- Test database for RSpec (see backend/config/database.yml)
+CREATE DATABASE IF NOT EXISTS expense_system_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON expense_system_test.* TO 'expense_user'@'%';
+FLUSH PRIVILEGES;
+
 USE expense_system_development;
 
 -- Create categories table
