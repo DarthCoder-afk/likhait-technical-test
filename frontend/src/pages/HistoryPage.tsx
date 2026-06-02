@@ -1,18 +1,23 @@
 import React, { useState, useEffect } from "react";
-import { getExpenses, createExpense } from "../services/api";
+import { getExpenses, createExpense, fetchCategories, createCategory } from "../services/api";
 import { Expense, ExpenseFormData } from "../types";
 import YearNavigation from "../components/YearNavigation";
 import { MonthNavigation } from "../components/MonthNavigation";
 import CategoryBreakdown from "../components/CategoryBreakdown";
 import { CalendarExpenseTable } from "../components/CalendarExpenseTable";
 import { ExpenseForm } from "../components/ExpenseForm";
-import { Modal, Button } from "../vibes";
+import { Modal, Button, TextField } from "../vibes";
 import { COLORS } from "../constants/colors";
 
 const HistoryPage: React.FC = () => {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [categoriesList, setCategoriesList] = useState<Array<{ id: number; name: string }>>([]);
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [categoryError, setCategoryError] = useState("");
+  const [isCreatingCategory, setIsCreatingCategory] = useState(false);
 
   // Get year and month from URL params, default to current date if not provided
   const getInitialYearMonth = () => {
@@ -58,6 +63,44 @@ const HistoryPage: React.FC = () => {
       console.error("Error fetching expenses:", error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  /**
+   * Fetch all categories
+   */
+  const fetchCategoriesList= async () => {
+    try {
+      const data = await fetchCategories();
+      setCategoriesList(data);
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+    } 
+  }
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  const handleCreateCategory = async () => {
+    const trimmedName = newCategoryName.trim();
+    if (!trimmedName) {
+      setCategoryError("Category name is required");
+      return;
+    }
+
+    try {
+      setIsCreatingCategory(true);
+      setCategoryError("");
+      await createCategory(trimmedName);
+      await fetchCategoriesList();
+      setNewCategoryName("");
+      setIsCategoryModalOpen(false);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to create category";
+      setCategoryError(message);
+    } finally {
+      setIsCreatingCategory(false);
     }
   };
 
@@ -148,9 +191,14 @@ const HistoryPage: React.FC = () => {
             onYearChange={handleYearChange}
           />
         </div>
-        <Button variant="primary" onClick={() => setIsModalOpen(true)}>
-          Add Expense
-        </Button>
+        <div style={{display: "flex", gap: "12px"}}>
+          <Button variant="primary" onClick={() => setIsModalOpen(true)}>
+            Add Expense
+          </Button>
+          <Button variant="secondary" onClick={() => setIsCategoryModalOpen(true)}>
+            Add Category
+          </Button>
+        </div>
       </div>
 
       <MonthNavigation
@@ -172,6 +220,7 @@ const HistoryPage: React.FC = () => {
             <div style={{ marginTop: "32px" }}>
               <CalendarExpenseTable
                 expenses={expenses}
+                categories={categoriesList}
                 onExpenseUpdated={fetchExpenses}
               />
             </div>
@@ -185,9 +234,57 @@ const HistoryPage: React.FC = () => {
         title="Add New Expense"
       >
         <ExpenseForm
+          categories={categoriesList}
           onSubmit={handleAddExpense}
           onCancel={() => setIsModalOpen(false)}
         />
+      </Modal>
+
+      <Modal
+        isOpen={isCategoryModalOpen}
+        onClose={() => {
+          setIsCategoryModalOpen(false);
+          setNewCategoryName("");
+          setCategoryError("");
+        }}
+        title="Add New Category"
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          <TextField
+            label="Category Name"
+            type="text"
+            placeholder="e.g. Freelance"
+            value={newCategoryName}
+            onChange={(e) => {
+              setNewCategoryName(e.target.value);
+              if (categoryError) setCategoryError("");
+            }}
+            error={categoryError}
+            fullWidth
+            required
+          />
+          <div style={{ display: "flex", gap: "8px" }}>
+            <Button
+              variant="primary"
+              onClick={handleCreateCategory}
+              disabled={isCreatingCategory}
+              fullWidth
+            >
+              {isCreatingCategory ? "Creating..." : "Create Category"}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setIsCategoryModalOpen(false);
+                setNewCategoryName("");
+                setCategoryError("");
+              }}
+              disabled={isCreatingCategory}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   );
