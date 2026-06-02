@@ -49,6 +49,16 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
       newErrors.date = "Date is required";
     }
 
+    // Check if the date is in the future
+    if (formData.date) {
+      const selectedDate = formData.date; // "YYYY-MM-DD"
+      const today = formatDate(new Date());
+    
+      if (selectedDate > today) {
+        newErrors.date = "Expense date cannot be in the future";
+      }
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };

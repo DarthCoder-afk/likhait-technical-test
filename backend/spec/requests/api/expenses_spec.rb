@@ -84,6 +84,19 @@ RSpec.describe "Api::Expenses", type: :request do
 
         expect(response).to have_http_status(:created)
       end
+
+      # Reject future expense dates
+      it "rejects future expense dates" do
+        post "/api/expenses", params: {
+          expense: {
+            description: "Future lunch",
+            amount: 10,
+            category_id: food_category.id,
+            date: Date.current + 1.day
+          }
+        }, as: :json
+        expect(response).to have_http_status(:unprocessable_entity)
+      end
     end
   end
 end
